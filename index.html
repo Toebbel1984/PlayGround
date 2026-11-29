@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+<title>FRIENDLY FIRE</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Space+Mono:wght@400;700&display=swap');
+:root{--ink:#17222a;--cream:#f4eedf;--orange:#f56a38;--yellow:#ffd34d;--green:#68b05a}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b9dfde;font-family:'Space Mono',monospace;color:var(--ink)}
+button{font:700 13px 'Space Mono',monospace;border:0;cursor:pointer;color:var(--ink)}
+#game{position:relative;width:100%;height:100%;isolation:isolate}.sky{position:absolute;inset:0;background:linear-gradient(180deg,#bee8e7 0 58%,#9bcfbe 58%)}
+.sky:after{content:"";position:absolute;left:-10%;right:-10%;bottom:-9%;height:38%;background:#75a95f;clip-path:polygon(0 28%,8% 21%,16% 35%,25% 14%,35% 34%,43% 19%,55% 30%,65% 12%,77% 28%,87% 10%,100% 24%,100% 100%,0 100%);opacity:.9}
+canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2}
+.topbar{position:absolute;z-index:5;top:18px;left:24px;right:24px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.brand .name{font-family:'Black Ops One',Impact,sans-serif;font-size:25px;letter-spacing:-1px;text-shadow:2px 2px 0 #fff}.brand .tag{font-size:9px;font-weight:700;letter-spacing:2px;margin-top:-2px}.phase{background:var(--cream);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:9px 13px;font-size:11px;transform:rotate(1deg)}
+.leftTools{position:absolute;z-index:6;left:24px;top:92px;width:190px}.panelTitle{font-size:10px;font-weight:700;letter-spacing:2px;margin-bottom:8px}.blocks{display:grid;grid-template-columns:repeat(2,82px);gap:8px}.blockCard{height:72px;background:rgba(244,238,223,.94);border:3px solid var(--ink);box-shadow:4px 4px 0 rgba(23,34,42,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;transition:.12s}.blockCard:hover,.blockCard.selected{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}.blockCard.selected{background:var(--yellow)}.mini{width:48px;height:17px;border:2px solid var(--ink);background:#f3a642}.mini.tall{width:18px;height:48px}.mini.glass{width:38px;height:38px;border-radius:50%;background:#69b9bd}.mini.stone{width:46px;height:28px;background:#9c9d8e}.blockCard span{font-size:9px;font-weight:700}.attackTools{display:none}.readyBtn{width:100%;margin-top:10px;padding:12px;background:var(--orange);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}.readyBtn:hover{background:#ff8152}.readyBtn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.bottom{position:absolute;z-index:7;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:12px}.round{background:var(--cream);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:8px 13px;font-size:10px}.round b{color:#e95a32}.ammo{display:flex;gap:5px}.birdIcon{width:28px;height:28px;border-radius:50%;background:#f35b3c;border:2px solid var(--ink);position:relative}.birdIcon:before{content:"";position:absolute;right:-7px;top:9px;border-left:9px solid #ffd34d;border-top:5px solid transparent;border-bottom:5px solid transparent}.birdIcon.used{filter:grayscale(1);opacity:.35}.birdIcon:first-child:after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;left:7px;top:7px}
+.tip{position:absolute;z-index:8;right:24px;bottom:24px;background:rgba(244,238,223,.95);border:2px solid var(--ink);padding:8px 10px;font-size:9px;max-width:180px;text-align:right}.toast{position:absolute;z-index:10;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-2deg);background:var(--yellow);border:4px solid var(--ink);box-shadow:8px 8px 0 var(--ink);padding:16px 24px;font-family:'Black Ops One',Impact,sans-serif;font-size:30px;display:none}.toast.show{display:block}.toast small{display:block;font-family:'Space Mono',monospace;font-size:9px;text-align:center;margin-top:4px}
+@media(max-width:700px){.topbar{top:8px;left:10px;right:10px}.brand .name{font-size:18px}.phase{font-size:9px;padding:7px}.leftTools{left:8px;top:62px;width:126px}.blockCard{height:55px}.blocks{grid-template-columns:repeat(2,55px);gap:5px}.blockCard span{font-size:7px}.mini{transform:scale(.75)}.tip{display:none}.bottom{bottom:8px}.readyBtn{padding:9px;font-size:10px}}
+</style>
+</head>
+<body>
+<div id="game">
+<div class="sky"></div><canvas id="canvas"></canvas>
+<div class="topbar"><div class="brand"><div class="name">FRIENDLY FIRE</div><div class="tag">TOWER DUEL // LOCAL</div></div><div class="phase" id="phase">BUILD PHASE</div></div>
+<div class="leftTools" id="leftTools"><div class="panelTitle" id="panelTitle">01 / BUILD KIT</div><div class="blocks" id="blocks">
+<button class="blockCard selected" data-type="beam"><i class="mini"></i><span>WOOD BEAM</span></button>
+<button class="blockCard" data-type="pillar"><i class="mini tall"></i><span>TALL POST</span></button>
+<button class="blockCard" data-type="glass"><i class="mini glass"></i><span>GLASS</span></button>
+<button class="blockCard" data-type="stone"><i class="mini stone"></i><span>STONE</span></button>
+</div><button class="readyBtn" id="ready">READY TO ATTACK</button></div>
+<div class="bottom"><div class="round">FRIENDLY MATCH <b>● LIVE</b></div><div class="ammo" id="ammo"><div class="birdIcon"></div><div class="birdIcon"></div><div class="birdIcon"></div></div></div>
+<div class="tip" id="tip">BUILD: click ground to place<br>R: rotate • Backspace: undo</div><div class="toast" id="toast"></div>
+</div>
+<script>
+const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');let W,H,DPR;
+const state={mode:'build',type:'beam',blocks:[],bird:null,shots:0,rot:0,aiming:false,won:false};
+const tower={};
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+function project(x,y,z=0){const cx=W*.61,cy=H*.58;return{x:cx+(x-y)*43,y:cy+(x+y)*21-z*56}}
+function isoBlock(b){const p=project(b.x,b.y,b.z);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(0);drawIsoBlock(b);ctx.restore()}
+function drawIsoBlock(b){const w=b.w||.9,h=b.h||.18,d=b.d||.9,z0=-b.z*56; const top=[[0,-h*56],[w*43,h*21-h*56],[(w-d)*43,(w+d)*21-h*56],[-d*43,-d*21-h*56]]; // simplified
+ const X=w*43,Y=d*43, depth=h*56; const topY=-h*56;
+ ctx.fillStyle=b.color||'#bf8142';ctx.strokeStyle='#17222a';ctx.lineWidth=2.5;
+ ctx.beginPath();ctx.moveTo(0,topY);ctx.lineTo(X/2+w*0,topY+21*w);ctx.lineTo((X/2-Y/2),topY+21*(w+d));ctx.lineTo(-Y/2,topY+21*d);ctx.closePath();ctx.fill();ctx.stroke();
+ // faces at block center approximation
+ ctx.fillStyle=b.dark||'#8f5d32';ctx.beginPath();ctx.moveTo(-Y/2,topY+21*d);ctx.lineTo((X/2-Y/2),topY+21*(w+d));ctx.lineTo((X/2-Y/2),topY+21*(w+d)+depth);ctx.lineTo(-Y/2,topY+21*d+depth);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.fillStyle=b.light||'#dda45a';ctx.beginPath();ctx.moveTo(X/2,topY+21*w);ctx.lineTo((X/2-Y/2),topY+21*(w+d));ctx.lineTo((X/2-Y/2),topY+21*(w+d)+depth);ctx.lineTo(X/2,topY+21*w+depth);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.restore()
+}
+// Replace block render with stable custom top + sides
+function drawBlock(b){const p=project(b.x,b.y,b.z),s=36,hh=b.kind==='pillar'||b.kind==='tall'?52:b.kind==='glass'?38:32,ww=b.rot?(b.kind==='beam'?1.1:.9): (b.kind==='beam'?1.1:.9),dep=.75;
+ const q={x:p.x,y:p.y-hh}; ctx.save();ctx.translate(q.x,q.y);ctx.lineJoin='round';ctx.strokeStyle='#17222a';ctx.lineWidth=2.5;
+ let top,bottom,side;
+ if(b.kind==='stone'){top='#aaa99a';bottom='#77796d';side='#8d8f80'}else if(b.kind==='glass'){top='#91d8d7';bottom='#62abae';side='#78bfbe'}else{top='#dba251';bottom='#8a5c35';side='#b37a42'}
+ if(b.kind==='pillar'||b.kind==='tall'){ctx.fillStyle=bottom;ctx.fillRect(-10,0,20,hh);ctx.strokeRect(-10,0,20,hh);ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(10+12,12);ctx.lineTo(10+12,hh+12);ctx.lineTo(10,hh);ctx.fillStyle=side;ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(2,12);ctx.lineTo(14,12);ctx.lineTo(10,0);ctx.fillStyle=top;ctx.fill();ctx.stroke();}
+ else{let lx=-s*ww,rx=s*ww,ty=-dep*12,by=dep*12;ctx.beginPath();ctx.moveTo(lx,ty);ctx.lineTo(rx,ty);ctx.lineTo(rx+12,ty+12);ctx.lineTo(lx+12,ty+12);ctx.closePath();ctx.fillStyle=top;ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(lx,ty);ctx.lineTo(lx+12,ty+12);ctx.lineTo(lx+12,ty+12+hh);ctx.lineTo(lx,ty+hh);ctx.closePath();ctx.fillStyle=bottom;ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(lx+12,ty+12);ctx.lineTo(rx+12,ty+12);ctx.lineTo(rx+12,ty+12+hh);ctx.lineTo(lx+12,ty+12+hh);ctx.closePath();ctx.fillStyle=side;ctx.fill();ctx.stroke();}
+ ctx.restore();}
+function drawGround(){ctx.save();ctx.globalAlpha=.18;ctx.fillStyle='#17222a';ctx.beginPath();ctx.ellipse(project(0,0,0).x,project(0,0,0).y+8,W*.25,35,0,0,Math.PI*2);ctx.fill();ctx.restore();
+ ctx.save();ctx.translate(project(0,0,0).x,project(0,0,0).y);ctx.fillStyle='#d8ca9d';ctx.strokeStyle='#17222a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-190,-25);ctx.lineTo(0,-115);ctx.lineTo(190,-25);ctx.lineTo(0,65);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+ // grid
+ ctx.save();ctx.globalAlpha=.12;ctx.strokeStyle='#17222a';ctx.lineWidth=1;for(let i=-3;i<=3;i++){let a=project(i,-3,0),b=project(i,3,0),c=project(-3,i,0),d=project(3,i,0);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.stroke()}ctx.restore();}
+function drawSlingshot(){if(state.mode==='attack'||state.mode==='result'){const p=project(-3.8,.3,0);ctx.save();ctx.strokeStyle='#17222a';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(p.x-25,p.y-10);ctx.quadraticCurveTo(p.x-34,p.y-75,p.x-55,p.y-105);ctx.stroke();ctx.beginPath();ctx.moveTo(p.x+25,p.y-10);ctx.quadraticCurveTo(p.x+34,p.y-75,p.x+55,p.y-105);ctx.stroke();ctx.restore();}}
+function drawPig(pig){const p=project(pig.x,pig.y,pig.z||.5);ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle='#68ad55';ctx.strokeStyle='#17222a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-24,22,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#17222a';ctx.beginPath();ctx.arc(-8,-28,3,0,7);ctx.arc(8,-28,3,0,7);ctx.fill();ctx.fillStyle='#79c766';ctx.beginPath();ctx.ellipse(0,-17,9,7,0,0,7);ctx.fill();ctx.stroke();ctx.restore()}
+function drawBird(){if(!state.bird)return;const b=state.bird,p=project(b.x,b.y,b.z);ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle='#f35b3c';ctx.strokeStyle='#17222a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-18,19,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#ffd34d';ctx.beginPath();ctx.moveTo(15,-22);ctx.lineTo(31,-16);ctx.lineTo(15,-10);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(7,-27,5,0,7);ctx.fill();ctx.stroke();ctx.restore()}
+function draw(){ctx.clearRect(0,0,W,H);drawGround();drawSlingshot();let all=state.blocks.slice().sort((a,b)=>a.x+a.y-(b.x+b.y));all.forEach(drawBlock);drawPig({x:1.35,.1:y=1.35,z:.5});drawBird();requestAnimationFrame(draw)}
+// pigs on tower
+const pigs=[];pigs.push({x:.5,y:.5,z:.5});pigs.push({x:-.5,y:.5,z:.5});
+function drawPigs(){pigs.forEach(drawPig)}
+// replace draw pig call by wrapping animation
+const originalDraw=draw;draw=()=>{ctx.clearRect(0,0,W,H);drawGround();drawSlingshot();state.blocks.slice().sort((a,b)=>a.x+a.y-(b.x+b.y)).forEach(drawBlock);pigs.forEach(drawPig);drawBird();requestAnimationFrame(draw)};
+// block placement
+draw();
+document.querySelectorAll('.blockCard').forEach(b=>b.onclick=()=>{document.querySelectorAll('.blockCard').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');state.type=b.dataset.type});
+canvas.addEventListener('pointerdown',e=>{if(state.mode==='build')placeBlock(e);else if(state.mode==='attack')startAim(e)});
+canvas.addEventListener('pointermove',e=>{if(state.aiming)updateAim(e)});
+canvas.addEventListener('pointerup',e=>{if(state.aiming)launch(e)});
+function placeBlock(e){const cx=W*.61,cy=H*.58;let dx=e.clientX-cx,dy=e.clientY-cy;let x=((dx/43)+(dy/21))/2,y=((dy/21)-(dx/43))/2;x=Math.max(-2,Math.min(2,Math.round(x)));y=Math.max(-2,Math.min(2,Math.round(y)));let z=0;const above=state.blocks.filter(b=>b.x===x&&b.y===y);if(above.length)z=Math.max(...above.map(b=>b.z+(b.kind==='pillar'||b.kind==='tall'?1:0.55)))+0.02;if(state.blocks.length<18)state.blocks.push({kind:state.type,x,y,z,rot:state.rot});}
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='r')state.rot=(state.rot+1)%2;if(e.key==='Backspace')state.blocks.pop()});
+function startAim(e){if(state.bird||state.shots>=3)return;state.aiming=true;state.aim={sx:e.clientX,sy:e.clientY}}
+function updateAim(e){if(!state.aim)return;const p={x:-3.8,y:.3,z:.5};state.bird={...p,vx:0,vy:0,vz:0};}
+function launch(e){if(!state.aim)return;const dx=state.aim.sx-e.clientX,dy=state.aim.sy-e.clientY;state.aiming=false;state.shots++;state.bird={x:-3.8,y:.3,z:.8,vx:dx*.018,vy:dy*.005,vz:Math.max(.04,dx*.012)};document.querySelectorAll('.birdIcon')[state.shots-1]?.classList.add('used')}
+function ready(){state.mode='attack';document.getElementById('phase').textContent='ATTACK PHASE';document.getElementById('panelTitle').textContent='02 / FIRE AWAY';document.getElementById('blocks').style.display='none';document.getElementById('ready').style.display='none';document.getElementById('tip').innerHTML='DRAG BACK & RELEASE<br>Knock every pig off';}
+document.getElementById('ready').onclick=ready;
+function physics(){if(state.bird&&!state.aiming){let b=state.bird;b.x+=b.vx;b.y+=b.vy;b.z+=b.vz;b.vz-=.008;if(b.z<.1){b.z=.1;b.vz=Math.abs(b.vz)*.38;b.vx*=.82;b.vy*=.82;if(Math.abs(b.vz)<.025){state.bird=null;checkResult()}}if(b.x>4||b.y>4||b.z>7)state.bird=null}
+requestAnimationFrame(physics)}physics();
+function checkResult(){if(!pigs.length)return;if(state.shots>=3&&!pigs.length){showToast('TOWER DOWN','FRIENDLY DESTRUCTION!')}else if(state.shots>=3){showToast('ROUND LOST','THE PIGS SURVIVE')} }
+function showToast(a,b){const t=document.getElementById('toast');t.innerHTML=a+'<small>'+b+'</small><br><button onclick="location.reload()" style="padding:8px;margin-top:8px;background:#f56a38;border:2px solid #17222a">PLAY AGAIN</button>';t.classList.add('show');state.mode='result'}
+// remove pigs when bird hits the tower area; timer makes simple contact playful
+setInterval(()=>{if(state.bird&&!state.aiming){const b=state.bird;for(let i=pigs.length-1;i>=0;i--){const p=pigs[i];if(Math.hypot(b.x-p.x,b.y-p.y)<.7&&b.z<2){pigs.splice(i,1);showToast('PIG DOWN','TOWER HIT!')}}if(pigs.length===0&&state.mode==='attack')setTimeout(()=>showToast('TOWER DOWN','ALL PIGS DEFEATED'),300)}},50);
+</script>
+</body>
+</html>
