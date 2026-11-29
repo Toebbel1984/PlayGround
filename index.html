@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#05070a">
+  <title>DEADZONE // Nightfall Survival</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2305070a'/%3E%3Cpath d='M16 4 27 16 16 28 5 16Z' fill='none' stroke='%23ff6b35' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ff6b35'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene" aria-label="3D zombie survival arena"></canvas>
+
+    <div class="screen-fx" aria-hidden="true">
+      <div class="vignette"></div>
+      <div class="grain"></div>
+      <div class="scanlines"></div>
+      <div id="damage-flash"></div>
+      <div id="heal-flash"></div>
+    </div>
+
+    <div id="hud" class="hidden">
+      <header class="hud-top">
+        <div class="brand-block">
+          <div class="brand-mark"><span></span><span></span><span></span></div>
+          <div>
+            <div class="micro-label">QUARANTINE // SECTOR 07</div>
+            <div class="brand-small">NIGHTFALL</div>
+          </div>
+        </div>
+
+        <div class="wave-block">
+          <div class="wave-heading"><span class="micro-label">CURRENT THREAT</span><span id="wave-label">WAVE 01</span></div>
+          <div class="wave-track"><i id="wave-fill"></i></div>
+          <div class="wave-meta"><span id="hostile-count">HOSTILES 00</span><span id="wave-status">INCOMING</span></div>
+        </div>
+
+        <div class="score-block">
+          <div class="score-item"><span class="micro-label">SCORE</span><strong id="score">000000</strong></div>
+          <div class="score-item"><span class="micro-label">KILLS</span><strong id="kills">00</strong></div>
+          <div class="score-item best"><span class="micro-label">BEST</span><strong id="best-score">000000</strong></div>
+        </div>
+      </header>
+
+      <div id="boss-bar" class="hidden">
+        <div class="boss-name"><span>BIOHAZARD CLASS</span> ABOMINATION <b id="boss-hp-text">100%</b></div>
+        <div class="boss-track"><i id="boss-fill"></i></div>
+      </div>
+
+      <div id="combo" class="hidden"><span>KILL CHAIN</span><strong>x<span id="combo-num">2</span></strong></div>
+
+      <div id="crosshair" class="crosshair">
+        <i class="ch-top"></i><i class="ch-right"></i><i class="ch-bottom"></i><i class="ch-left"></i>
+        <span class="ch-dot"></span>
+        <span class="hitmarker"><i></i><i></i></span>
+      </div>
+
+      <div id="damage-layer" aria-hidden="true"></div>
+
+      <div id="wave-banner" class="wave-banner">
+        <div class="banner-line"></div>
+        <div class="banner-copy"><span id="banner-kicker">INCOMING</span><h2 id="banner-title">WAVE 01</h2><p id="banner-sub">Hold the line.</p></div>
+        <div class="banner-line"></div>
+      </div>
+
+      <footer class="hud-bottom">
+        <section class="hud-panel vitals-panel">
+          <div class="panel-top"><span class="micro-label">VITALS</span><span id="hp-status">STABLE</span></div>
+          <div class="health-row"><strong id="hp-num">100</strong><span>HP</span><div class="health-track"><i id="hp-fill"></i></div></div>
+          <div class="status-row"><span class="dot"></span><span id="threat-readout">NO CONTACT</span></div>
+        </section>
+
+        <div class="dash-panel">
+          <div class="dash-key">SPACE</div>
+          <div class="dash-copy"><span class="micro-label">EVASIVE DASH</span><div class="dash-track"><i id="dash-fill"></i></div></div>
+        </div>
+
+        <section class="hud-panel ammo-panel">
+          <div class="panel-top"><span class="micro-label">PRIMARY</span><span id="weapon-name">M4 // SURVIVOR</span></div>
+          <div class="ammo-row"><strong id="ammo">30</strong><span class="ammo-sep">/</span><span id="reserve">∞</span></div>
+          <div class="ammo-track"><i id="ammo-fill"></i></div>
+          <div class="reload-readout" id="reload-readout">READY</div>
+        </section>
+      </footer>
+
+      <div id="touch-ui">
+        <div id="joystick"><div id="joystick-knob"></div><span>MOVE</span></div>
+        <div class="touch-actions">
+          <button id="reload-btn" class="touch-mini" aria-label="Reload">R</button>
+          <button id="dash-btn" class="touch-mini" aria-label="Dash">DASH</button>
+          <button id="fire-btn" aria-label="Fire"><span>FIRE</span></button>
+        </div>
+      </div>
+    </div>
+
+    <button id="audio-toggle" class="audio-toggle" aria-label="Toggle audio">AUDIO <b>ON</b></button>
+
+    <section id="menu" class="overlay menu-overlay">
+      <div class="menu-gradient"></div>
+      <header class="menu-top">
+        <div class="menu-brand">
+          <div class="logo-lockup"><span class="logo-cross"></span><span>NIGHTFALL<br>PROTOCOL</span></div>
+          <div class="menu-sector">SECTOR 07 <b>//</b> 03:47 AM</div>
+        </div>
+        <div class="menu-status"><span class="live-dot"></span> CONTAINMENT FAILED</div>
+      </header>
+
+      <div class="menu-main">
+        <div class="menu-copy">
+          <div class="title-kicker"><span></span> THE LAST LIGHT PROTOCOL</div>
+          <h1>DEAD<span>ZONE</span></h1>
+          <div class="title-sub">NIGHTFALL <b>//</b> SURVIVAL</div>
+          <p class="menu-blurb">The evacuation never came. The dead own the streets now.<br>Hold the quarantine yard. Make every round count.</p>
+
+          <div class="menu-actions">
+            <button id="start-btn" class="primary-btn"><span>START GAME</span><i>→</i></button>
+            <div class="menu-best"><span>PERSONAL BEST</span><strong id="menu-best">WAVE 00 · 000000</strong></div>
+          </div>
+
+          <div class="control-strip">
+            <div><kbd>WASD</kbd><span>MOVE</span></div>
+            <div><kbd>MOUSE</kbd><span>AIM / FIRE</span></div>
+            <div><kbd>SPACE</kbd><span>DASH</span></div>
+            <div><kbd>R</kbd><span>RELOAD</span></div>
+          </div>
+        </div>
+
+        <div class="menu-side">
+          <div class="side-rule"></div>
+          <div class="side-copy"><span>OBJECTIVE</span><p>SURVIVE<br>THE NIGHT</p></div>
+          <div class="side-data">
+            <div><span>THREAT</span><b class="danger">CRITICAL</b></div>
+            <div><span>EXTRACTION</span><b>OFFLINE</b></div>
+            <div><span>AMMUNITION</span><b>UNLIMITED</b></div>
+          </div>
+          <div class="side-rule"></div>
+        </div>
+      </div>
+
+      <footer class="menu-footer">
+        <div><span class="micro-label">BUILD 0.9.7</span><span>TOP-DOWN WAVE DEFENSE</span></div>
+        <div class="footer-warning"><span>⚠</span> HEADPHONES RECOMMENDED</div>
+      </footer>
+    </section>
+
+    <section id="upgrade" class="overlay upgrade-overlay hidden">
+      <div class="upgrade-inner">
+        <div class="upgrade-head">
+          <span class="micro-label">WAVE <b id="upgrade-wave">01</b> CLEARED</span>
+          <h2>FIELD <em>UPGRADE</em></h2>
+          <p>Choose one modification. The horde adapts. So should you.</p>
+        </div>
+        <div id="upgrade-cards" class="upgrade-cards"></div>
+        <div class="upgrade-foot"><span>SELECT WITH <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></span><span>+<b id="upgrade-score">0</b> CLEAR BONUS</span></div>
+      </div>
+    </section>
+
+    <section id="pause" class="overlay pause-overlay hidden">
+      <div class="pause-panel">
+        <span class="micro-label">TACTICAL HOLD</span>
+        <h2>PAUSED</h2>
+        <p>The dead are still out there.</p>
+        <button id="resume-btn" class="primary-btn"><span>RESUME</span><i>→</i></button>
+        <button id="restart-btn" class="ghost-btn">RESTART RUN</button>
+      </div>
+    </section>
+
+    <section id="gameover" class="overlay gameover-overlay hidden">
+      <div class="gameover-panel">
+        <span class="micro-label danger">SIGNAL LOST // SUBJECT DOWN</span>
+        <h2>YOU <em>DIED</em></h2>
+        <p id="gameover-line">The night took another one.</p>
+        <div class="gameover-stats">
+          <div><span>WAVE REACHED</span><strong id="go-wave">01</strong></div>
+          <div><span>KILLS</span><strong id="go-kills">00</strong></div>
+          <div><span>SCORE</span><strong id="go-score">000000</strong></div>
+          <div><span>BEST SCORE</span><strong id="go-best">000000</strong></div>
+        </div>
+        <button id="redeploy-btn" class="primary-btn"><span>REDEPLOY</span><i>↻</i></button>
+        <button id="menu-btn" class="ghost-btn">RETURN TO BRIEFING</button>
+      </div>
+    </section>
+
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
