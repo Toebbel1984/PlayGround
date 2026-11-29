@@ -211,6 +211,17 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 .reload-readout.active { color: var(--amber); animation: blink .7s steps(2) infinite; }
 @keyframes blink { 50% { opacity: .35; } }
 
+.pause-btn {
+  position: absolute; z-index: 25; top: 60px; right: 24px;
+  width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; gap: 4px;
+  background: rgba(5,8,12,.55); border: 1px solid rgba(236,231,216,.2);
+  cursor: pointer; pointer-events: auto; backdrop-filter: blur(6px);
+  transition: border-color .16s, background .16s;
+}
+.pause-btn span { width: 3px; height: 12px; background: var(--bone-dim); transition: background .16s; }
+.pause-btn:hover, .pause-btn:focus-visible { border-color: rgba(255,179,92,.65); background: rgba(12,17,23,.75); }
+.pause-btn:hover span { background: var(--amber); }
+
 .audio-toggle {
   position: absolute; z-index: 70; top: 22px; right: 24px;
   background: rgba(5,8,12,.55); border: 1px solid rgba(236,231,216,.2);
@@ -255,38 +266,6 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 }
 #fire-btn:active { background: radial-gradient(circle at 35% 30%, rgba(255,179,92,.6), rgba(160,30,8,.7)); }
 #dash-btn { color: var(--amber); border-color: rgba(255,179,92,.4); }
-
-@media (pointer: coarse) {
-  #touch-ui { display: block; }
-  .crosshair { display: none; }
-  .hud-bottom { bottom: 130px; padding-bottom: 0; }
-  .dash-panel { display: none; }
-  .vitals-panel { width: 180px; padding: 9px 11px; }
-  .ammo-panel { width: 160px; padding: 9px 11px; }
-  .health-row strong { font-size: 28px; }
-  .ammo-row strong { font-size: 34px; }
-  .score-block { padding-right: 0; gap: 15px; }
-  .score-item.best { display: none; }
-  .hud-top { grid-template-columns: 1fr auto; padding-left: 16px; padding-right: 16px; gap: 12px; }
-  .wave-block { position: absolute; top: 62px; left: 16px; right: 16px; width: auto; }
-  .score-block { grid-column: 2; }
-  .brand-block { grid-column: 1; }
-  .audio-toggle { top: auto; bottom: 214px; right: 18px; padding: 6px 8px; }
-  .wave-banner { top: 27%; }
-  .menu-side { display: none; }
-  .menu-main { padding-left: 24px; padding-right: 24px; }
-  .menu-top { padding: 20px 24px; }
-  .menu-status { display: none; }
-  .menu-footer { padding: 0 24px max(18px, env(safe-area-inset-bottom)); }
-  .control-strip { display: none; }
-  .menu-copy { max-width: 100%; }
-  .menu-blurb br { display: none; }
-  .upgrade-cards { grid-template-columns: 1fr; max-height: 66vh; overflow-y: auto; }
-  .upgrade-card { min-height: 96px; }
-  .upgrade-card .uc-desc { max-width: none; }
-  .gameover-stats { grid-template-columns: 1fr 1fr; }
-  #boss-bar { top: 104px; width: calc(100vw - 32px); }
-}
 
 /* ------------------------------------------------------------------ */
 /* Overlays                                                            */
@@ -475,6 +454,8 @@ kbd { font-family: var(--mono); font-size: 7px; letter-spacing: .08em; color: va
 @media (max-width: 640px) {
   .menu-top { padding: 18px 20px; }
   .menu-sector { display: none; }
+  .menu-status { display: none; }
+  .audio-toggle { display: none; }
   .menu-main { padding: 0 22px; align-items: flex-end; padding-bottom: 15vh; }
   .menu-copy { transform: none; }
   .menu-copy h1 { font-size: clamp(66px, 22vw, 100px); }
@@ -505,4 +486,69 @@ kbd { font-family: var(--mono); font-size: 7px; letter-spacing: .08em; color: va
   .gameover-panel, .pause-panel { padding: 32px 22px 26px; }
   .pause-panel h2, .gameover-panel h2 { font-size: 48px; }
   .audio-toggle { font-size: 7px; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Coarse pointer / touch layouts                                      */
+/* ------------------------------------------------------------------ */
+@media (pointer: coarse) {
+  #touch-ui { display: block; }
+  .crosshair { display: none; }
+  .hud-bottom { bottom: 148px; padding-bottom: 0; }
+  .dash-panel { display: none; }
+  .vitals-panel { width: 180px; padding: 9px 11px; }
+  .ammo-panel { width: 160px; padding: 9px 11px; }
+  .health-row strong { font-size: 28px; }
+  .ammo-row strong { font-size: 34px; }
+  .score-block { padding-right: 0; gap: 15px; }
+  .score-item.best { display: none; }
+  .hud-top { grid-template-columns: 1fr auto; padding-left: 16px; padding-right: 16px; gap: 12px; }
+  .wave-block { position: absolute; top: 62px; left: 16px; right: 16px; width: auto; }
+  .score-block { grid-column: 2; }
+  .brand-block { grid-column: 1; }
+  .audio-toggle { display: none; }
+  .pause-btn { top: auto; bottom: 248px; right: 18px; width: 32px; height: 30px; }
+  .wave-banner { top: 27%; }
+  .menu-side { display: none; }
+  .menu-main { padding-left: 24px; padding-right: 24px; }
+  .menu-top { padding: 20px 24px; }
+  .menu-status { display: none; }
+  .menu-footer { padding: 0 24px max(18px, env(safe-area-inset-bottom)); }
+  .control-strip { display: none; }
+  .menu-copy { max-width: 100%; }
+  .menu-blurb br { display: none; }
+  .upgrade-cards { grid-template-columns: 1fr; max-height: 66vh; overflow-y: auto; }
+  .upgrade-card { min-height: 96px; }
+  .upgrade-card .uc-desc { max-width: none; }
+  .upgrade-foot > span:first-child { display: none; }
+  .upgrade-foot::before { content: "TAP A CARD TO INSTALL"; letter-spacing: .16em; }
+  .gameover-stats { grid-template-columns: 1fr 1fr; }
+  #boss-bar { top: 104px; width: calc(100vw - 32px); }
+}
+
+/* Compact HUD for short landscape phones. */
+@media (pointer: coarse) and (orientation: landscape) {
+  .pause-btn { top: max(12px, env(safe-area-inset-top)); bottom: auto; right: 14px; }
+  .score-block { padding-right: 46px; }
+  .hud-bottom { bottom: 146px; }
+  .vitals-panel, .ammo-panel { padding: 6px 10px; }
+  .panel-top { margin-bottom: 4px; }
+  .health-row strong { font-size: 24px; }
+  .ammo-row strong { font-size: 28px; }
+  .status-row, .reload-readout { display: none; }
+  .ammo-track { margin: 5px 0 0; }
+  #boss-bar { top: 118px; width: min(300px, calc(100vw - 420px)); }
+  #boss-bar .boss-name { font-size: 6px; gap: 5px; }
+  #boss-bar .boss-name span { display: none; }
+}
+
+/* Very short landscape phones need a condensed briefing screen. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 340px) {
+  .menu-blurb { display: none; }
+  .menu-copy { transform: none; }
+  .menu-copy h1 { font-size: clamp(52px, 21vh, 90px); }
+  .title-sub { margin-top: 10px; }
+  .menu-actions { margin-top: 16px; }
+  .menu-main { padding-top: 0; padding-bottom: 8px; }
+  .menu-footer { display: none; }
 }

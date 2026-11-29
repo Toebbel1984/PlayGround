@@ -866,8 +866,10 @@ const player = {
     body.add(pivot);
     return pivot;
   }
-  player.armL = makeLimb(-0.42, 1.4, jacket, limbGeo, -0.55);
-  player.armR = makeLimb(0.42, 1.4, jacket, limbGeo, -0.8);
+  player.armL = makeLimb(-0.36, 1.42, jacket, limbGeo, -1.15);
+  player.armR = makeLimb(0.36, 1.42, jacket, limbGeo, -1.32);
+  player.armL.rotation.z = 0.18;
+  player.armR.rotation.z = -0.18;
   player.legL = makeLimb(-0.17, 0.72, pants, legGeo, 0);
   player.legR = makeLimb(0.17, 0.72, pants, legGeo, 0);
   // Boots.
@@ -899,7 +901,7 @@ const player = {
   muzzleGlow.position.z = 1.06;
   player.muzzleGlow = muzzleGlow;
   gun.add(receiver, barrel, stock, mag, sight, muzzleGlow);
-  gun.position.set(0.29, 1.19, 0.37);
+  gun.position.set(0.16, 1.2, 0.46);
   gun.rotation.x = -0.03;
   body.add(gun);
   player.muzzle.position.set(0, 0, 1.08);
@@ -989,17 +991,26 @@ function createZombie(typeName, x, z, wave) {
   glow.scale.setScalar(typeName === 'boss' ? 1.7 : 0.75);
   body.add(torso, head, eyeBar, glow);
 
+  // Per-zombie resources, released when the corpse is removed.
+  const ownedGeos = [eyeBar.geometry];
+  const ownedMats = [shirtMat, skinMat, pantMat, glowMat];
+
   if (typeName === 'boss') {
+    const hornMat = makeMat({ color: 0xb9b09a, roughness: 0.8 });
+    ownedMats.push(hornMat);
     for (const sx of [-1, 1]) {
-      const horn = new THREE.Mesh(ZGEO.horn, makeMat({ color: 0xb9b09a, roughness: 0.8 }));
+      const horn = new THREE.Mesh(ZGEO.horn, hornMat);
       horn.position.set(sx * 0.2, 1.91, 0.04);
       horn.rotation.z = sx * -0.38;
       horn.rotation.x = -0.15;
       body.add(horn);
     }
     const spikeMat = makeMat({ color: 0x7d241c, roughness: 0.65, metalness: 0.1 });
+    const spikeGeo = new THREE.ConeGeometry(0.1, 0.38, 5);
+    ownedMats.push(spikeMat);
+    ownedGeos.push(spikeGeo);
     for (let i = 0; i < 5; i++) {
-      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.38, 5), spikeMat);
+      const spike = new THREE.Mesh(spikeGeo, spikeMat);
       spike.position.set(rand(-0.28, 0.28), 1.32 + rand(-0.25, 0.25), -0.3);
       spike.rotation.x = -0.5;
       body.add(spike);
@@ -1048,6 +1059,8 @@ function createZombie(typeName, x, z, wave) {
     shirtMat,
     skinMat,
     glowMat,
+    ownedGeos,
+    ownedMats,
     hp,
     maxHp: hp,
     speed: type.speed * (1 + Math.min(0.32, wave * 0.018)),
@@ -1492,7 +1505,7 @@ const ui = {
   cards: $('#upgrade-cards'), upgradeWave: $('#upgrade-wave'), upgradeScore: $('#upgrade-score'),
   crosshair: $('#crosshair'), toast: $('#toast'),
   goWave: $('#go-wave'), goKills: $('#go-kills'), goScore: $('#go-score'), goBest: $('#go-best'), goLine: $('#gameover-line'),
-  menuBest: $('#menu-best'), audioToggle: $('#audio-toggle'),
+  menuBest: $('#menu-best'), audioToggle: $('#audio-toggle'), pauseBtn: $('#pause-btn'), pauseAudio: $('#pause-audio-btn'),
 };
 
 /* ------------------------------------------------------------------ */
@@ -1561,10 +1574,17 @@ function activeZombieCount() {
   return n;
 }
 
+function disposeZombieResources(z) {
+  for (const geo of z.ownedGeos) geo.dispose();
+  for (const mat of z.ownedMats) mat.dispose();
+  z.ownedGeos.length = 0;
+  z.ownedMats.length = 0;
+}
+
 function clearZombies() {
   for (const z of zombies) {
     scene.remove(z.group);
-    z.shirtMat.dispose(); z.skinMat.dispose(); z.glowMat.dispose();
+    disposeZombieResources(z);
   }
   zombies.length = 0;
   state.boss = null;
@@ -1575,7 +1595,8 @@ function clearPickups() {
   for (const p of pickups) {
     scene.remove(p.group);
     p.group.traverse((o) => {
-      if (o.isMesh) { o.geometry.dispose(); if (o.material !== MAT.amber) o.material.dispose(); }
+      if (o.isMesh) { o.geometry.dispose(); if (o.material !== MAT.darkMetal) o.material.dispose(); }
+      else if (o.isSprite) o.material.dispose();
     });
   }
   pickups.length = 0;
@@ -1679,8 +1700,8 @@ function updatePlayer(dt) {
   const stride = Math.sin(player.walkPhase) * Math.min(1, sp / 4.8);
   player.legL.rotation.x = stride * 0.72;
   player.legR.rotation.x = -stride * 0.72;
-  player.armL.rotation.x = -0.55 - stride * 0.24;
-  player.armR.rotation.x = -0.8 + stride * 0.1;
+  player.armL.rotation.x = -1.15 - stride * 0.12;
+  player.armR.rotation.x = -1.32 + stride * 0.06;
   player.body.position.y = Math.abs(Math.sin(player.walkPhase * 2)) * 0.035 * Math.min(1, sp / 5);
   player.body.rotation.z = -stride * 0.025;
 
@@ -1950,6 +1971,7 @@ function updatePickups(dt) {
       scene.remove(p.group);
       p.group.traverse((o) => {
         if (o.isMesh) { o.geometry.dispose(); if (o.material !== MAT.darkMetal) o.material.dispose(); }
+        else if (o.isSprite) o.material.dispose();
       });
       pickups.splice(i, 1);
       updateHUD();
@@ -2060,9 +2082,7 @@ function updateZombies(dt) {
       z.group.position.y = -Math.max(0, t - 0.55) * 1.1;
       if (t > 1.5) {
         scene.remove(z.group);
-        z.shirtMat.dispose();
-        z.skinMat.dispose();
-        z.glowMat.dispose();
+        disposeZombieResources(z);
         zombies.splice(i, 1);
       }
       continue;
@@ -2452,6 +2472,7 @@ function resetMods() {
 
 function startRun() {
   audio.init();
+  saveBest();
   clearZombies();
   clearPickups();
   clearEffects();
@@ -2511,6 +2532,7 @@ function startRun() {
 }
 
 function returnToMenu() {
+  saveBest();
   clearZombies();
   clearPickups();
   clearEffects();
@@ -2620,6 +2642,9 @@ window.addEventListener('blur', () => {
   input.firing = false;
   input.touchFiring = false;
 });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && (state.mode === 'playing' || state.mode === 'intermission')) pauseGame();
+});
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 window.addEventListener('keydown', (e) => {
@@ -2705,14 +2730,23 @@ $('#restart-btn').addEventListener('click', () => { ui.pause.classList.add('hidd
 $('#redeploy-btn').addEventListener('click', startRun);
 $('#menu-btn').addEventListener('click', returnToMenu);
 
+function updateAudioUI() {
+  ui.audioToggle.classList.toggle('off', audio.muted);
+  ui.audioToggle.innerHTML = `AUDIO <b>${audio.muted ? 'OFF' : 'ON'}</b>`;
+  ui.pauseAudio.textContent = `AUDIO // ${audio.muted ? 'OFF' : 'ON'}`;
+}
 function toggleAudio() {
   audio.init();
   audio.setMuted(!audio.muted);
-  ui.audioToggle.classList.toggle('off', audio.muted);
-  ui.audioToggle.innerHTML = `AUDIO <b>${audio.muted ? 'OFF' : 'ON'}</b>`;
+  updateAudioUI();
   try { localStorage.setItem('deadzone_muted', audio.muted ? '1' : '0'); } catch {}
 }
 ui.audioToggle.addEventListener('click', toggleAudio);
+ui.pauseAudio.addEventListener('click', toggleAudio);
+ui.pauseBtn.addEventListener('click', () => {
+  if (state.mode === 'paused') resumeGame();
+  else pauseGame();
+});
 
 /* ------------------------------------------------------------------ */
 /* Main loop                                                           */
@@ -2774,19 +2808,21 @@ function animate() {
 /* Boot                                                                */
 /* ------------------------------------------------------------------ */
 try {
-  if (localStorage.getItem('deadzone_muted') === '1') {
-    audio.muted = true;
-    ui.audioToggle.classList.add('off');
-    ui.audioToggle.innerHTML = 'AUDIO <b>OFF</b>';
-  }
+  if (localStorage.getItem('deadzone_muted') === '1') audio.muted = true;
 } catch {}
+updateAudioUI();
 
 setCrosshair(window.innerWidth / 2, window.innerHeight / 2);
 updateMenuBest();
 ui.reserve.textContent = '∞';
 ui.best.textContent = pad(state.best.score, 6);
 updateHUD();
-window.__deadzone = { state, player, zombies, weapon, mods, camera, scene, renderer, environment, startRun, spawnZombie, startWave, PERF, get fps() { return fpsSmooth; } };
+window.__deadzone = {
+  state, player, zombies, weapon, mods, camera, scene, renderer, environment, PERF,
+  startRun, spawnZombie, startWave, completeWave, damageZombie, killZombie, damagePlayer, openUpgrade, chooseUpgrade,
+  pauseGame, resumeGame, returnToMenu,
+  get fps() { return fpsSmooth; },
+};
 animate();
 
 
